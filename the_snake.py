@@ -3,8 +3,8 @@ from random import choice, randint
 import pygame
 
 # Константы для размеров поля, сетки, полигонов головы змейки и яблока:
-SCREEN_WIDTH, SCREEN_HEIGHT = 640, 480
-GRID_SIZE = 20
+SCREEN_WIDTH, SCREEN_HEIGHT = int(640), int(480)
+GRID_SIZE = int(20)
 # GRID_WIDTH = SCREEN_WIDTH // GRID_SIZE
 # GRID_HEIGHT = SCREEN_HEIGHT // GRID_SIZE
 CENTER_CELL = (SCREEN_WIDTH // GRID_SIZE // 2 * GRID_SIZE,
@@ -21,26 +21,26 @@ BASE_APPLE = [(0, 10), (7, 7), (10, 0), (11, 0), (14, 7), (20, 10),
               (20, 11), (14, 14), (11, 20), (10, 20), (7, 14), (0, 11)]
 
 # Направления движения:
-UP = (0, -1)
-DOWN = (0, 1)
-LEFT = (-1, 0)
-RIGHT = (1, 0)
+UP: tuple[int, int] = (0, -1)
+DOWN: tuple[int, int] = (0, 1)
+LEFT: tuple[int, int] = (-1, 0)
+RIGHT: tuple[int, int] = (1, 0)
 
 # Цвет фона - черный:
-BOARD_BACKGROUND_COLOR = (0, 0, 0)
+BOARD_BACKGROUND_COLOR: tuple[int, int, int] = (0, 0, 0)
 
 # Цвет границы ячейки - синий:
-BORDER_COLOR = (0, 0, 255)
+BORDER_COLOR: tuple[int, int, int] = (0, 0, 255)
 
 # Цвет яблока - красный:
-APPLE_COLOR = (255, 0, 0)
+APPLE_COLOR: tuple[int, int, int] = (255, 0, 0)
 
 # Цвет змейки - зеленый, головы - желтый:
-SNAKE_COLOR = (0, 255, 0)
-SNAKE_HEAD_COLOR = (255, 255, 0)
+SNAKE_COLOR: tuple[int, int, int] = (0, 255, 0)
+SNAKE_HEAD_COLOR: tuple[int, int, int] = (255, 255, 0)
 
 # Скорость движения змейки:
-SPEED = 20
+SPEED: int = 20
 
 # Настройка игрового окна:
 screen = pygame.display.set_mode((SCREEN_WIDTH, SCREEN_HEIGHT), 0, 32)
@@ -57,8 +57,8 @@ class GameObject():
 
     def __init__(
             self,
-            body_color=(255, 255, 255),
-            position=CENTER_CELL
+            body_color: tuple[int, int, int],
+            position: tuple[int, int]
     ) -> None:
         self.body_color = body_color
         self.position = position
@@ -106,15 +106,16 @@ class Snake(GameObject):
 
     def __init__(
             self,
-            body_color=SNAKE_COLOR
+            body_color=SNAKE_COLOR,
+            position=CENTER_CELL
     ) -> None:
-        super().__init__(body_color)
+        super().__init__(body_color, position)
         self.head_color = SNAKE_HEAD_COLOR
-        self.length = 1
+        self.length: int = int(1)
         self.positions = [CENTER_CELL]
         self.direction = RIGHT
-        self.next_direction = None
-        self.last = None
+        self.next_direction: tuple[int, int] | None = None
+        self.last: tuple[int, int] | None = None
 
     @property
     def head_position(self):
@@ -181,7 +182,7 @@ class Snake(GameObject):
 
     def reset(self) -> None:
         """Возвращает змейку в исходное состояние"""
-        self.length = 1
+        self.length = int(1)
         self.positions = [CENTER_CELL]
         self.next_direction = choice([UP, DOWN, RIGHT, LEFT])
 
@@ -202,20 +203,21 @@ def handle_keys(game_object) -> None:
             elif event.key == pygame.K_RIGHT and game_object.direction != LEFT:
                 game_object.next_direction = RIGHT
             elif event.key == pygame.K_KP_PLUS:  # Чит-код на длину змейки
-                game_object.length += 1
+                game_object.length += int(1)
 
 
-def main():
+def main() -> None:
     """Основная функция программы"""
     # Инициализация PyGame и создание экземпляров классов:
     pygame.init()
     apple = Apple()
     snake = Snake()
 
+    # Основной цикл игры
     while True:
         clock.tick(SPEED)
 
-        # Основная логика игры
+        # Логика игры
         screen.fill(BOARD_BACKGROUND_COLOR)
         apple.draw()
         snake.draw()
@@ -225,7 +227,7 @@ def main():
 
         # Обработка поедания яблока и себя самого
         if snake.head_position == apple.position:
-            snake.length += 1
+            snake.length += int(1)
             apple.randomize_position()
         elif snake.head_position in snake.positions[1:]:
             snake.reset()
