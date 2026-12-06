@@ -2,23 +2,49 @@ from random import choice, randint
 
 import pygame
 
-# Константы для размеров поля, сетки, полигонов головы змейки и яблока:
+# Константы для размеров поля, сетки:
 SCREEN_WIDTH, SCREEN_HEIGHT = int(640), int(480)
-GRID_SIZE = int(20)
-# GRID_WIDTH = SCREEN_WIDTH // GRID_SIZE
-# GRID_HEIGHT = SCREEN_HEIGHT // GRID_SIZE
+GRID_SIZE = int(30)
 CENTER_CELL = (SCREEN_WIDTH // GRID_SIZE // 2 * GRID_SIZE,
                SCREEN_HEIGHT // GRID_SIZE // 2 * GRID_SIZE)
-BASE_SNAKE_HEAD_UP = [(0, 20), (10, 0), (11, 0), (20, 20),
-                      (19, 20), (11, 16), (10, 16), (1, 20)]
-BASE_SNAKE_HEAD_DOWN = [(0, 0), (10, 20), (11, 20), (20, 0),
-                        (19, 0), (11, 5), (10, 5), (1, 0)]
-BASE_SNAKE_HEAD_LEFT = [(20, 20), (0, 11), (0, 10), (20, 0),
-                        (20, 1), (16, 10), (16, 11), (20, 19)]
-BASE_SNAKE_HEAD_RIGHT = [(0, 0), (20, 10), (20, 11), (0, 20),
-                         (0, 19), (5, 11), (5, 10), (0, 1)]
-BASE_APPLE = [(0, 10), (7, 7), (10, 0), (11, 0), (14, 7), (20, 10),
-              (20, 11), (14, 14), (11, 20), (10, 20), (7, 14), (0, 11)]
+# Скорость движения змейки:
+SPEED: int = 11
+
+
+def scale_polygon(
+        points: list[tuple[int, int]],
+        grid_base=20
+) -> list[tuple[int, int]]:
+    """Масштабирует координаты полигона под текущий размер сетки"""
+    scale = GRID_SIZE / grid_base
+    return [(round(x * scale), round(y * scale)) for x, y in points]
+
+
+# Константы для базовых полигонов
+BASE_SNAKE_HEAD_UP = scale_polygon([
+    (0, 20), (10, 0), (11, 0), (20, 20),
+    (19, 20), (11, 16), (10, 16), (1, 20)])
+BASE_SNAKE_HEAD_DOWN = scale_polygon([
+    (0, 0), (10, 20), (11, 20), (20, 0),
+    (19, 0), (11, 5), (10, 5), (1, 0)])
+BASE_SNAKE_HEAD_LEFT = scale_polygon([
+    (20, 20), (0, 11), (0, 10), (20, 0),
+    (20, 1), (16, 10), (16, 11), (20, 19)])
+BASE_SNAKE_HEAD_RIGHT = scale_polygon([
+    (0, 0), (20, 10), (20, 11), (0, 20),
+    (0, 19), (5, 11), (5, 10), (0, 1)])
+BASE_APPLE = scale_polygon([
+    (0, 10), (7, 7), (10, 0), (11, 0), (14, 7),
+    (20, 10), (20, 11), (14, 14), (11, 20),
+    (10, 20), (7, 14), (0, 11)])
+BASE_BAD_APPLE = scale_polygon([
+    (3, 3), (10, 6), (17, 3), (18, 4), (15, 11),
+    (17, 17), (17, 18), (10, 16), (4, 18),
+    (3, 17), (5, 11), (2, 4)])
+BASE_ROCK = scale_polygon([
+    (5, 18), (15, 18), (17, 15), (16, 12), (14, 9),
+    (11, 6), (9, 6), (6, 9), (4, 12), (3, 15)])
+
 
 # Направления движения:
 UP: tuple[int, int] = (0, -1)
@@ -35,12 +61,15 @@ BORDER_COLOR: tuple[int, int, int] = (0, 0, 255)
 # Цвет яблока - красный:
 APPLE_COLOR: tuple[int, int, int] = (255, 0, 0)
 
+# Цвет плохого яблока - фиолетовый:
+BAD_APPLE_COLOR: tuple[int, int, int] = (121, 67, 191)
+
+# Цвет скалы - серый:
+ROCK_COLOR: tuple[int, int, int] = (128, 128, 128)
+
 # Цвет змейки - зеленый, головы - желтый:
 SNAKE_COLOR: tuple[int, int, int] = (0, 255, 0)
 SNAKE_HEAD_COLOR: tuple[int, int, int] = (255, 255, 0)
-
-# Скорость движения змейки:
-SPEED: int = 20
 
 # Настройка игрового окна:
 screen = pygame.display.set_mode((SCREEN_WIDTH, SCREEN_HEIGHT), 0, 32)
@@ -75,10 +104,12 @@ class Apple(GameObject):
     def __init__(
             self,
             body_color=APPLE_COLOR,
-            position=CENTER_CELL
+            position=CENTER_CELL,
+            polygon=BASE_APPLE
     ) -> None:
         super().__init__(body_color, position)
         self.randomize_position()
+        self.polygon = polygon
 
     def randomize_position(self) -> None:
         """Расчет случайного положения яблока"""
@@ -94,11 +125,37 @@ class Apple(GameObject):
         """Отрисовка положения яблока"""
         # Расчет новых координат полигона
         poly = [(self.position[0] + point[0], self.position[1] + point[1])
-                for point in BASE_APPLE]
+                for point in self.polygon]
         # Отрисовка яблока
         pygame.draw.polygon(screen, self.body_color, poly)
         # Отрисовка границы
         pygame.draw.polygon(screen, BORDER_COLOR, poly, 1)
+
+
+class BadApple(Apple):
+    """Класс игрового объекта BadApple"""
+
+    def __init__(
+            self,
+            body_color=BAD_APPLE_COLOR,
+            position=CENTER_CELL,
+            polygon=BASE_BAD_APPLE
+    ) -> None:
+        super().__init__(body_color, position, polygon)
+        self.randomize_position()
+
+
+class Rock(Apple):
+    """Класс игрового объекта Rock"""
+
+    def __init__(
+            self,
+            body_color=ROCK_COLOR,
+            position=CENTER_CELL,
+            polygon=BASE_ROCK
+    ) -> None:
+        super().__init__(body_color, position, polygon)
+        self.randomize_position()
 
 
 class Snake(GameObject):
@@ -111,7 +168,7 @@ class Snake(GameObject):
     ) -> None:
         super().__init__(body_color, position)
         self.head_color = SNAKE_HEAD_COLOR
-        self.length: int = int(1)
+        self.length: int = 1
         self.positions = [CENTER_CELL]
         self.direction = RIGHT
         self.next_direction: tuple[int, int] | None = None
@@ -129,14 +186,14 @@ class Snake(GameObject):
         # Расчет нового x для головы и обработка выхода за границы экрана
         next_x = current_x + self.direction[0] * GRID_SIZE
         if next_x < 0:
-            next_x = SCREEN_WIDTH - GRID_SIZE
+            next_x = (SCREEN_WIDTH // GRID_SIZE - 1) * GRID_SIZE
         elif next_x >= SCREEN_WIDTH:
             next_x = 0
 
         # Расчет нового y для головы и обработка выхода за границы экрана
         next_y = current_y + self.direction[1] * GRID_SIZE
         if next_y < 0:
-            next_y = SCREEN_HEIGHT - GRID_SIZE
+            next_y = (SCREEN_HEIGHT // GRID_SIZE - 1) * GRID_SIZE
         elif next_y >= SCREEN_HEIGHT:
             next_y = 0
 
@@ -144,7 +201,7 @@ class Snake(GameObject):
         self.positions.insert(0, (next_x, next_y))
 
         # Проверка длины змейки и корректировка
-        if len(self.positions) > self.length:
+        for _ in range(len(self.positions) - self.length):
             self.last = self.positions.pop()
 
     def update_direction(self) -> None:
@@ -202,8 +259,10 @@ def handle_keys(game_object) -> None:
                 game_object.next_direction = LEFT
             elif event.key == pygame.K_RIGHT and game_object.direction != LEFT:
                 game_object.next_direction = RIGHT
-            elif event.key == pygame.K_KP_PLUS:  # Чит-код на длину змейки
-                game_object.length += int(1)
+            elif event.key == pygame.K_KP_PLUS:  # Чит-код на + длину змейки
+                game_object.length += 1
+            elif event.key == pygame.K_KP_MINUS:  # Чит-код на - длину змейки
+                game_object.length -= 1
 
 
 def main() -> None:
@@ -212,6 +271,8 @@ def main() -> None:
     pygame.init()
     apple = Apple()
     snake = Snake()
+    bad_apple = BadApple()
+    rock = Rock()
 
     # Основной цикл игры
     while True:
@@ -220,6 +281,8 @@ def main() -> None:
         # Логика игры
         screen.fill(BOARD_BACKGROUND_COLOR)
         apple.draw()
+        bad_apple.draw()
+        rock.draw()
         snake.draw()
         handle_keys(snake)
         snake.update_direction()
@@ -227,8 +290,16 @@ def main() -> None:
 
         # Обработка поедания яблока и себя самого
         if snake.head_position == apple.position:
-            snake.length += int(1)
+            snake.length += 1
             apple.randomize_position()
+        elif snake.head_position == bad_apple.position:
+            if snake.length > 1:
+                snake.length -= 1
+            bad_apple.randomize_position()
+        elif snake.head_position == rock.position:
+            snake.reset()
+            screen.fill(BOARD_BACKGROUND_COLOR)
+            rock.randomize_position()
         elif snake.head_position in snake.positions[1:]:
             snake.reset()
             screen.fill(BOARD_BACKGROUND_COLOR)
