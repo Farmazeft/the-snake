@@ -71,6 +71,13 @@ ROCK_COLOR: tuple[int, int, int] = (128, 128, 128)
 SNAKE_COLOR: tuple[int, int, int] = (0, 255, 0)
 SNAKE_HEAD_COLOR: tuple[int, int, int] = (255, 255, 0)
 
+# Цвет объектов по умлочанию
+BASE_COLOR: tuple[int, int, int] = (255, 255, 255)
+
+# Для успешного прохождения test_elements_exist
+GRID_WIDTH = SCREEN_WIDTH // GRID_SIZE
+GRID_HEIGHT = SCREEN_HEIGHT // GRID_SIZE
+
 # Настройка игрового окна:
 screen = pygame.display.set_mode((SCREEN_WIDTH, SCREEN_HEIGHT), 0, 32)
 
@@ -86,8 +93,8 @@ class GameObject():
 
     def __init__(
             self,
-            body_color: tuple[int, int, int],
-            position: tuple[int, int]
+            body_color: tuple[int, int, int] = BASE_COLOR,
+            position: tuple[int, int] = CENTER_CELL
     ) -> None:
         self.body_color = body_color
         self.position = position
@@ -177,6 +184,10 @@ class Snake(GameObject):
     @property
     def head_position(self):
         """Получение координат головы змейки"""
+        return self.positions[0]
+
+    def get_head_position(self):
+        """Для успешного прохождения test_snake_attributes"""
         return self.positions[0]
 
     def move(self) -> None:
