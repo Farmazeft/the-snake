@@ -1,12 +1,12 @@
 from random import choice, randint
-
 import pygame
 
 # Константы для размеров поля, сетки:
-SCREEN_WIDTH, SCREEN_HEIGHT = int(640), int(480)
-GRID_SIZE = int(30)
-CENTER_CELL = (SCREEN_WIDTH // GRID_SIZE // 2 * GRID_SIZE,
-               SCREEN_HEIGHT // GRID_SIZE // 2 * GRID_SIZE)
+SCREEN_WIDTH: int = 640
+SCREEN_HEIGHT: int = 480
+GRID_SIZE: int = 32
+CENTER_CELL: tuple[int, int] = (SCREEN_WIDTH // GRID_SIZE // 2 * GRID_SIZE,
+                                SCREEN_HEIGHT // GRID_SIZE // 2 * GRID_SIZE)
 # Скорость движения змейки:
 SPEED: int = 11
 
@@ -88,7 +88,7 @@ pygame.display.set_caption('Змейка')
 clock = pygame.time.Clock()
 
 
-class GameObject():
+class GameObject:
     """Общий класс для всех объектов игры"""
 
     def __init__(
@@ -111,10 +111,9 @@ class Apple(GameObject):
     def __init__(
             self,
             body_color=APPLE_COLOR,
-            position=CENTER_CELL,
             polygon=BASE_APPLE
     ) -> None:
-        super().__init__(body_color, position)
+        super().__init__(body_color)
         self.randomize_position()
         self.polygon = polygon
 
@@ -145,11 +144,9 @@ class BadApple(Apple):
     def __init__(
             self,
             body_color=BAD_APPLE_COLOR,
-            position=CENTER_CELL,
             polygon=BASE_BAD_APPLE
     ) -> None:
-        super().__init__(body_color, position, polygon)
-        self.randomize_position()
+        super().__init__(body_color, polygon)
 
 
 class Rock(Apple):
@@ -158,11 +155,9 @@ class Rock(Apple):
     def __init__(
             self,
             body_color=ROCK_COLOR,
-            position=CENTER_CELL,
             polygon=BASE_ROCK
     ) -> None:
-        super().__init__(body_color, position, polygon)
-        self.randomize_position()
+        super().__init__(body_color, polygon)
 
 
 class Snake(GameObject):
@@ -170,10 +165,9 @@ class Snake(GameObject):
 
     def __init__(
             self,
-            body_color=SNAKE_COLOR,
-            position=CENTER_CELL
+            body_color=SNAKE_COLOR
     ) -> None:
-        super().__init__(body_color, position)
+        super().__init__(body_color)
         self.head_color = SNAKE_HEAD_COLOR
         self.length: int = 1
         self.positions = [CENTER_CELL]
@@ -182,11 +176,11 @@ class Snake(GameObject):
         self.last: tuple[int, int] | None = None
 
     @property
-    def head_position(self):
+    def head_position(self) -> tuple[int, int]:
         """Получение координат головы змейки"""
         return self.positions[0]
 
-    def get_head_position(self):
+    def get_head_position(self) -> tuple[int, int]:
         """Для успешного прохождения test_snake_attributes"""
         return self.positions[0]
 
@@ -213,7 +207,7 @@ class Snake(GameObject):
 
         # Проверка длины змейки и корректировка
         for _ in range(len(self.positions) - self.length):
-            self.last = self.positions.pop()
+            self.positions.pop()
 
     def update_direction(self) -> None:
         """Метод обновления направления после нажатия на кнопку"""
@@ -224,7 +218,7 @@ class Snake(GameObject):
     def draw(self) -> None:
         """Отрисовка змейки"""
         # Отрисовка тела
-        for cell in self.positions[1:]:  # [:-1]
+        for cell in self.positions[1:]:
             rect = (pygame.Rect(cell, (GRID_SIZE, GRID_SIZE)))
             pygame.draw.rect(screen, self.body_color, rect)
             pygame.draw.rect(screen, BORDER_COLOR, rect, 1)
@@ -253,6 +247,7 @@ class Snake(GameObject):
         self.length = int(1)
         self.positions = [CENTER_CELL]
         self.next_direction = choice([UP, DOWN, RIGHT, LEFT])
+        self.direction = self.next_direction
 
 
 def handle_keys(game_object) -> None:
@@ -270,9 +265,10 @@ def handle_keys(game_object) -> None:
                 game_object.next_direction = LEFT
             elif event.key == pygame.K_RIGHT and game_object.direction != LEFT:
                 game_object.next_direction = RIGHT
-            elif event.key == pygame.K_KP_PLUS:  # Чит-код на + длину змейки
+            # Чит-коды на длину змейки
+            elif event.key == pygame.K_KP_PLUS:
                 game_object.length += 1
-            elif event.key == pygame.K_KP_MINUS:  # Чит-код на - длину змейки
+            elif event.key == pygame.K_KP_MINUS and game_object.length > 1:
                 game_object.length -= 1
 
 
@@ -299,7 +295,7 @@ def main() -> None:
         snake.update_direction()
         snake.move()
 
-        # Обработка поедания яблока и себя самого
+        # Обработка столкновения змейки с объектами
         if snake.head_position == apple.position:
             snake.length += 1
             apple.randomize_position()
@@ -307,13 +303,14 @@ def main() -> None:
             if snake.length > 1:
                 snake.length -= 1
             bad_apple.randomize_position()
-        elif snake.head_position == rock.position:
+        elif (
+            snake.head_position == rock.position
+            or snake.head_position in snake.positions[1:]
+        ):
             snake.reset()
-            screen.fill(BOARD_BACKGROUND_COLOR)
             rock.randomize_position()
-        elif snake.head_position in snake.positions[1:]:
-            snake.reset()
-            screen.fill(BOARD_BACKGROUND_COLOR)
+            apple.randomize_position()
+            bad_apple.randomize_position()
 
         pygame.display.update()
 
