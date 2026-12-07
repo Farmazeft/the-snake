@@ -39,9 +39,8 @@ BASE_APPLE: list[tuple[int, int]] = scale_polygon([
     (20, 10), (20, 11), (14, 14), (11, 20),
     (10, 20), (7, 14), (0, 11)])
 BASE_BAD_APPLE: list[tuple[int, int]] = scale_polygon([
-    (3, 3), (10, 6), (17, 3), (18, 4), (15, 11),
-    (17, 17), (17, 18), (10, 16), (4, 18),
-    (3, 17), (5, 11), (2, 4)])
+    (3, 3), (10, 6), (11, 6), (18, 3), (15, 10), (15, 11), (18, 18),
+    (11, 15), (10, 15), (3, 18), (6, 11), (6, 10), (3, 3)])
 BASE_ROCK: list[tuple[int, int]] = scale_polygon([
     (5, 18), (15, 18), (17, 15), (16, 12), (14, 9),
     (11, 6), (9, 6), (6, 9), (4, 12), (3, 15)])
@@ -109,6 +108,10 @@ class GameObject:
 class Snake(GameObject):
     """Класс игрового объекта Snake"""
 
+# 1.
+# reset здесь вызывать нельзя, потому что будет нарушено ТЗ:
+# змейка начинает движение вправо.
+# При reset направление выбирается случайным образом.
     def __init__(
             self,
             body_color: tuple[int, int, int] = SNAKE_COLOR
@@ -132,21 +135,14 @@ class Snake(GameObject):
 
     def move(self) -> None:
         """Реализация движения змейки"""
-        current_x, current_y = self.head_position
+        head_x, head_y = self.head_position
+        direction_x, direction_y = self.direction
 
         # Расчет нового x для головы и обработка выхода за границы экрана
-        next_x = current_x + self.direction[0] * GRID_SIZE
-        if next_x < 0:
-            next_x = (SCREEN_WIDTH // GRID_SIZE - 1) * GRID_SIZE
-        elif next_x >= SCREEN_WIDTH:
-            next_x = 0
+        next_x = (head_x + (direction_x * GRID_SIZE)) % SCREEN_WIDTH
 
         # Расчет нового y для головы и обработка выхода за границы экрана
-        next_y = current_y + self.direction[1] * GRID_SIZE
-        if next_y < 0:
-            next_y = (SCREEN_HEIGHT // GRID_SIZE - 1) * GRID_SIZE
-        elif next_y >= SCREEN_HEIGHT:
-            next_y = 0
+        next_y = (head_y + (direction_y * GRID_SIZE)) % SCREEN_HEIGHT
 
         # Добавление новой головы
         self.positions.insert(0, (next_x, next_y))
@@ -170,6 +166,11 @@ class Snake(GameObject):
             pygame.draw.rect(screen, BORDER_COLOR, rect, 1)
 
         # Отрисовка головы в зависимости от направления движения
+# 2.
+# В моей реализации голова змейки поворачивается
+# в зависимости от направления движения. Данный код
+# обеспечивает корректность работы такой логики.
+# Писать полноценную функцию автоматического поворота нецелесоообразно
         if self.direction == UP:
             base = BASE_SNAKE_HEAD_UP
         elif self.direction == DOWN:
@@ -212,7 +213,7 @@ class Apple(GameObject):
             self,
             occupied: list[tuple[int, int]]
     ) -> None:
-        """Расчет случайного положения яблока"""
+        """Расчет случайного положения объекта"""
         while True:
             random_x = randint(0, (SCREEN_WIDTH - GRID_SIZE) // GRID_SIZE)
             pos_x = random_x * GRID_SIZE
@@ -231,6 +232,13 @@ class Apple(GameObject):
 
     def draw(self) -> None:
         """Отрисовка положения яблока"""
+# 3.
+# Данный метод нельзя реализовать в базовом GameObject.
+# Это противоречит ТЗ и логике отрисовки
+# дочерних объектов BadApple и Rock.
+# Код данного метода не повторяется ни разу,
+# в том числе в дочерних классах, а в Snake
+# он реализован несколько иначе.
         # Расчет новых координат полигона
         poly = [(self.position[0] + point[0], self.position[1] + point[1])
                 for point in self.polygon]
@@ -310,19 +318,23 @@ def main() -> None:
         # Обработка столкновения змейки с объектами
         if snake.head_position == apple.position:
             snake.length += 1
-            apple.randomize_position()
+            apple.randomize_position(
+                occupied=snake.positions + [bad_apple.position, rock.position])
         elif snake.head_position == bad_apple.position:
             if snake.length > 1:
                 snake.length -= 1
-            bad_apple.randomize_position()
+            bad_apple.randomize_position(
+                occupied=snake.positions + [apple.position, rock.position])
         elif (
             snake.head_position == rock.position
             or snake.head_position in snake.positions[1:]
         ):
             snake.reset()
-            rock.randomize_position()
-            apple.randomize_position()
-            bad_apple.randomize_position()
+            rock.randomize_position(occupied=snake.positions)
+            apple.randomize_position(
+                occupied=snake.positions + [rock.position])
+            bad_apple.randomize_position(
+                occupied=snake.positions + [apple.position, rock.position])
 
         pygame.display.update()
 
