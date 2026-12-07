@@ -14,7 +14,7 @@ SPEED: int = 11
 
 def scale_polygon(
         points: list[tuple[int, int]],
-        grid_base=20
+        grid_base: int = 20
 ) -> list[tuple[int, int]]:
     """Масштабирует координаты полигона под текущий размер сетки"""
     scale = GRID_SIZE / grid_base
@@ -22,27 +22,27 @@ def scale_polygon(
 
 
 # Константы для базовых полигонов
-BASE_SNAKE_HEAD_UP = scale_polygon([
+BASE_SNAKE_HEAD_UP: list[tuple[int, int]] = scale_polygon([
     (0, 20), (10, 0), (11, 0), (20, 20),
     (19, 20), (11, 16), (10, 16), (1, 20)])
-BASE_SNAKE_HEAD_DOWN = scale_polygon([
+BASE_SNAKE_HEAD_DOWN: list[tuple[int, int]] = scale_polygon([
     (0, 0), (10, 20), (11, 20), (20, 0),
     (19, 0), (11, 5), (10, 5), (1, 0)])
-BASE_SNAKE_HEAD_LEFT = scale_polygon([
+BASE_SNAKE_HEAD_LEFT: list[tuple[int, int]] = scale_polygon([
     (20, 20), (0, 11), (0, 10), (20, 0),
     (20, 1), (16, 10), (16, 11), (20, 19)])
-BASE_SNAKE_HEAD_RIGHT = scale_polygon([
+BASE_SNAKE_HEAD_RIGHT: list[tuple[int, int]] = scale_polygon([
     (0, 0), (20, 10), (20, 11), (0, 20),
     (0, 19), (5, 11), (5, 10), (0, 1)])
-BASE_APPLE = scale_polygon([
+BASE_APPLE: list[tuple[int, int]] = scale_polygon([
     (0, 10), (7, 7), (10, 0), (11, 0), (14, 7),
     (20, 10), (20, 11), (14, 14), (11, 20),
     (10, 20), (7, 14), (0, 11)])
-BASE_BAD_APPLE = scale_polygon([
+BASE_BAD_APPLE: list[tuple[int, int]] = scale_polygon([
     (3, 3), (10, 6), (17, 3), (18, 4), (15, 11),
     (17, 17), (17, 18), (10, 16), (4, 18),
     (3, 17), (5, 11), (2, 4)])
-BASE_ROCK = scale_polygon([
+BASE_ROCK: list[tuple[int, int]] = scale_polygon([
     (5, 18), (15, 18), (17, 15), (16, 12), (14, 9),
     (11, 6), (9, 6), (6, 9), (4, 12), (3, 15)])
 
@@ -76,8 +76,8 @@ SNAKE_HEAD_COLOR: tuple[int, int, int] = (255, 255, 0)
 BASE_COLOR: tuple[int, int, int] = (255, 255, 255)
 
 # Для успешного прохождения test_elements_exist
-GRID_WIDTH = SCREEN_WIDTH // GRID_SIZE
-GRID_HEIGHT = SCREEN_HEIGHT // GRID_SIZE
+GRID_WIDTH: int = SCREEN_WIDTH // GRID_SIZE
+GRID_HEIGHT: int = SCREEN_HEIGHT // GRID_SIZE
 
 # Настройка игрового окна:
 screen = pygame.display.set_mode((SCREEN_WIDTH, SCREEN_HEIGHT), 0, 32)
@@ -103,62 +103,7 @@ class GameObject:
     def draw(self) -> None:
         """Функция отрисовки объекта"""
         """Должна быть переопределена в дочерних классах"""
-        pass
-
-
-class Apple(GameObject):
-    """Класс игрового объекта Apple"""
-
-    def __init__(
-            self,
-            body_color=APPLE_COLOR,
-            polygon=BASE_APPLE
-    ) -> None:
-        super().__init__(body_color)
-        self.randomize_position()
-        self.polygon = polygon
-
-    def randomize_position(self) -> None:
-        """Расчет случайного положения яблока"""
-        random_x = randint(0, (SCREEN_WIDTH - GRID_SIZE) // GRID_SIZE)
-        pos_x = random_x * GRID_SIZE
-
-        random_y = randint(0, (SCREEN_HEIGHT - GRID_SIZE) // GRID_SIZE)
-        pos_y = random_y * GRID_SIZE
-
-        self.position = (pos_x, pos_y)
-
-    def draw(self) -> None:
-        """Отрисовка положения яблока"""
-        # Расчет новых координат полигона
-        poly = [(self.position[0] + point[0], self.position[1] + point[1])
-                for point in self.polygon]
-        # Отрисовка яблока
-        pygame.draw.polygon(screen, self.body_color, poly)
-        # Отрисовка границы
-        pygame.draw.polygon(screen, BORDER_COLOR, poly, 1)
-
-
-class BadApple(Apple):
-    """Класс игрового объекта BadApple"""
-
-    def __init__(
-            self,
-            body_color=BAD_APPLE_COLOR,
-            polygon=BASE_BAD_APPLE
-    ) -> None:
-        super().__init__(body_color, polygon)
-
-
-class Rock(Apple):
-    """Класс игрового объекта Rock"""
-
-    def __init__(
-            self,
-            body_color=ROCK_COLOR,
-            polygon=BASE_ROCK
-    ) -> None:
-        super().__init__(body_color, polygon)
+        raise NotImplementedError
 
 
 class Snake(GameObject):
@@ -166,7 +111,7 @@ class Snake(GameObject):
 
     def __init__(
             self,
-            body_color=SNAKE_COLOR
+            body_color: tuple[int, int, int] = SNAKE_COLOR
     ) -> None:
         super().__init__(body_color)
         self.head_color = SNAKE_HEAD_COLOR
@@ -251,7 +196,73 @@ class Snake(GameObject):
         self.direction = self.next_direction
 
 
-def handle_keys(game_object) -> None:
+class Apple(GameObject):
+    """Класс игрового объекта Apple"""
+
+    def __init__(
+            self,
+            body_color: tuple[int, int, int] = APPLE_COLOR,
+            polygon: list[tuple] = BASE_APPLE
+    ) -> None:
+        super().__init__(body_color)
+        self.randomize_position(occupied=[CENTER_CELL])
+        self.polygon = polygon
+
+    def randomize_position(
+            self,
+            occupied: list[tuple[int, int]]
+    ) -> None:
+        """Расчет случайного положения яблока"""
+        while True:
+            random_x = randint(0, (SCREEN_WIDTH - GRID_SIZE) // GRID_SIZE)
+            pos_x = random_x * GRID_SIZE
+
+            random_y = randint(0, (SCREEN_HEIGHT - GRID_SIZE) // GRID_SIZE)
+            pos_y = random_y * GRID_SIZE
+
+            next_position = (pos_x, pos_y)
+
+            if next_position in occupied:
+                continue
+            else:
+                break
+
+        self.position = next_position
+
+    def draw(self) -> None:
+        """Отрисовка положения яблока"""
+        # Расчет новых координат полигона
+        poly = [(self.position[0] + point[0], self.position[1] + point[1])
+                for point in self.polygon]
+        # Отрисовка яблока
+        pygame.draw.polygon(screen, self.body_color, poly)
+        # Отрисовка границы
+        pygame.draw.polygon(screen, BORDER_COLOR, poly, 1)
+
+
+class BadApple(Apple):
+    """Класс игрового объекта BadApple"""
+
+    def __init__(
+            self,
+            body_color: tuple[int, int, int] = BAD_APPLE_COLOR,
+            polygon: list[tuple] = BASE_BAD_APPLE
+    ) -> None:
+        super().__init__(body_color, polygon)
+
+
+class Rock(Apple):
+    """Класс игрового объекта Rock"""
+
+    def __init__(
+            self,
+            body_color: tuple[int, int, int] = ROCK_COLOR,
+            polygon: list[tuple] = BASE_ROCK
+    ) -> None:
+        super().__init__(body_color, polygon)
+
+
+def handle_keys(game_object: Snake) -> None:
     """Функция обработки действий пользователя"""
     for event in pygame.event.get():
         if event.type == pygame.QUIT:
