@@ -108,10 +108,6 @@ class GameObject:
 class Snake(GameObject):
     """Класс игрового объекта Snake"""
 
-# 1.
-# reset здесь вызывать нельзя, потому что будет нарушено ТЗ:
-# змейка начинает движение вправо.
-# При reset направление выбирается случайным образом.
     def __init__(
             self,
             body_color: tuple[int, int, int] = SNAKE_COLOR
@@ -161,11 +157,6 @@ class Snake(GameObject):
             pygame.draw.rect(screen, BORDER_COLOR, rect, 1)
 
         # Отрисовка головы в зависимости от направления движения
-# 2.
-# В моей реализации голова змейки поворачивается
-# в зависимости от направления движения. Данный код
-# обеспечивает корректность работы такой логики.
-# Писать полноценную функцию автоматического поворота нецелесоообразно
         if self.direction == UP:
             base = BASE_SNAKE_HEAD_UP
         elif self.direction == DOWN:
@@ -176,9 +167,10 @@ class Snake(GameObject):
             base = BASE_SNAKE_HEAD_RIGHT
 
         head_poly = []
+        x_head, y_head = self.get_head_position()
         for base_point in base:
-            real_point = (base_point[0] + self.get_head_position()[0],
-                          base_point[1] + self.get_head_position()[1])
+            real_point = (base_point[0] + x_head,
+                          base_point[1] + y_head)
             head_poly.append(real_point)
 
         pygame.draw.polygon(screen, self.head_color, head_poly)
@@ -225,13 +217,6 @@ class Apple(GameObject):
 
     def draw(self) -> None:
         """Отрисовка положения яблока"""
-# 3.
-# Данный метод нельзя реализовать в базовом GameObject.
-# Это противоречит ТЗ и логике отрисовки
-# дочерних объектов BadApple и Rock.
-# Код данного метода не повторяется ни разу,
-# в том числе в дочерних классах, а в Snake
-# он реализован несколько иначе.
         # Расчет новых координат полигона
 # get_head_position есть только у змейки
         poly = [(self.position[0] + point[0], self.position[1] + point[1])
@@ -310,18 +295,19 @@ def main() -> None:
         snake.move()
 
         # Обработка столкновения змейки с объектами
-        if snake.get_head_position() == apple.position:
+        snake_head = snake.get_head_position()
+        if snake_head == apple.position:
             snake.length += 1
             apple.randomize_position(
                 occupied=snake.positions + [bad_apple.position, rock.position])
-        elif snake.get_head_position() == bad_apple.position:
+        elif snake_head == bad_apple.position:
             if snake.length > 1:
                 snake.length -= 1
             bad_apple.randomize_position(
                 occupied=snake.positions + [apple.position, rock.position])
         elif (
-            snake.get_head_position() == rock.position
-            or snake.get_head_position() in snake.positions[1:]
+            snake_head == rock.position
+            or snake_head in snake.positions[1:]
         ):
             snake.reset()
             rock.randomize_position(occupied=snake.positions)
