@@ -124,18 +124,13 @@ class Snake(GameObject):
         self.next_direction: tuple[int, int] | None = None
         self.last: tuple[int, int] | None = None
 
-    @property
-    def head_position(self) -> tuple[int, int]:
-        """Получение координат головы змейки"""
-        return self.positions[0]
-
     def get_head_position(self) -> tuple[int, int]:
-        """Для успешного прохождения test_snake_attributes"""
+        """Получение координат головы змейки"""
         return self.positions[0]
 
     def move(self) -> None:
         """Реализация движения змейки"""
-        head_x, head_y = self.head_position
+        head_x, head_y = self.get_head_position()
         direction_x, direction_y = self.direction
 
         # Расчет нового x для головы и обработка выхода за границы экрана
@@ -182,8 +177,8 @@ class Snake(GameObject):
 
         head_poly = []
         for base_point in base:
-            real_point = (base_point[0] + self.positions[0][0],
-                          base_point[1] + self.positions[0][1])
+            real_point = (base_point[0] + self.get_head_position()[0],
+                          base_point[1] + self.get_head_position()[1])
             head_poly.append(real_point)
 
         pygame.draw.polygon(screen, self.head_color, head_poly)
@@ -223,9 +218,7 @@ class Apple(GameObject):
 
             next_position = (pos_x, pos_y)
 
-            if next_position in occupied:
-                continue
-            else:
+            if next_position not in occupied:
                 break
 
         self.position = next_position
@@ -240,6 +233,7 @@ class Apple(GameObject):
 # в том числе в дочерних классах, а в Snake
 # он реализован несколько иначе.
         # Расчет новых координат полигона
+# get_head_position есть только у змейки
         poly = [(self.position[0] + point[0], self.position[1] + point[1])
                 for point in self.polygon]
         # Отрисовка яблока
@@ -316,18 +310,18 @@ def main() -> None:
         snake.move()
 
         # Обработка столкновения змейки с объектами
-        if snake.head_position == apple.position:
+        if snake.get_head_position() == apple.position:
             snake.length += 1
             apple.randomize_position(
                 occupied=snake.positions + [bad_apple.position, rock.position])
-        elif snake.head_position == bad_apple.position:
+        elif snake.get_head_position() == bad_apple.position:
             if snake.length > 1:
                 snake.length -= 1
             bad_apple.randomize_position(
                 occupied=snake.positions + [apple.position, rock.position])
         elif (
-            snake.head_position == rock.position
-            or snake.head_position in snake.positions[1:]
+            snake.get_head_position() == rock.position
+            or snake.get_head_position() in snake.positions[1:]
         ):
             snake.reset()
             rock.randomize_position(occupied=snake.positions)
